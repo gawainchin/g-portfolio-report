@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Stock Maps — Scored</title>
+  <style>
+    :root {
+      --bg: #09101d;
+      --panel: rgba(15, 22, 42, 0.92);
+      --panel2: rgba(13, 18, 34, 0.95);
+      --text: #ecf2ff;
+      --muted: #9eabd2;
+      --line: rgba(158,171,210,0.16);
+      --accent: #60a5fa;
+      --accent2: #22d3ee;
+      --good: #4ade80;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #162746 0%, #09101d 48%, #050913 100%);
+    }
+    .wrap { width: min(1360px, calc(100vw - 32px)); margin: 24px auto 60px; }
+    .hero, .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+      backdrop-filter: blur(16px);
+    }
+    .hero { padding: 28px; margin-bottom: 18px; }
+    .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; color: var(--accent2); font-weight: 700; }
+    h1 { margin: 10px 0 12px; font-size: clamp(32px, 5vw, 56px); line-height: 0.95; max-width: 11ch; }
+    .lede { max-width: 900px; color: var(--muted); font-size: 18px; line-height: 1.6; }
+    .summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+    .metric { padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+    .metric .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .metric .v { margin-top: 6px; font-size: 28px; font-weight: 800; }
+    .metric .s { margin-top: 6px; color: var(--muted); font-size: 13px; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button {
+      appearance: none; border: 1px solid rgba(255,255,255,0.1); color: var(--text); background: rgba(255,255,255,0.04);
+      padding: 11px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 160ms ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.2); }
+    button.active { background: rgba(96,165,250,0.16); border-color: rgba(96,165,250,0.35); color: #dbeafe; }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr); gap: 18px; }
+    .card { padding: 20px; }
+    .chart-title { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .chart-title h2 { margin: 0; font-size: 24px; }
+    .chart-title .desc { color: var(--muted); font-size: 14px; max-width: 560px; }
+
+    .map {
+      position: relative; height: 640px; overflow: hidden; border-radius: 20px;
+      background:
+        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(16,22,41,0.96), rgba(9,16,29,0.98));
+      background-size: 10% 10%, 10% 10%, 100% 100%;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .cross-v, .cross-h { position: absolute; background: rgba(255,255,255,0.18); }
+    .cross-v { width: 1px; top: 0; bottom: 0; left: 50%; }
+    .cross-h { height: 1px; left: 0; right: 0; top: 50%; }
+    .axis-x, .axis-y { position: absolute; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .axis-x { left: 50%; transform: translateX(-50%); bottom: 10px; }
+    .axis-y { left: 14px; top: 50%; transform: translateY(-50%) rotate(-90deg); transform-origin: left top; }
+    .q { position: absolute; font-size: 12px; color: rgba(236,242,255,0.58); padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+    .point {
+      position: absolute; transform: translate(-50%, -50%); border-radius: 999px; border: 2px solid rgba(255,255,255,0.88);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.26); display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800;
+    }
+    .point.etf { background: var(--accent); }
+    .point.tech { background: var(--good); }
+    .point.cn { background: var(--warn); color: #1a1200; }
+    .point.spec { background: var(--bad); }
+    .point.def { background: var(--purple); }
+    .label {
+      position: absolute; transform: translate(10px, -12px); background: rgba(8,13,27,0.88); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 6px 8px; font-size: 12px; color: #f6f8ff; white-space: nowrap;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .swatch { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.5); }
+
+    .side h3 { margin: 0 0 12px; font-size: 18px; }
+    .score-table { display: grid; gap: 10px; }
+    .row {
+      display: grid; grid-template-columns: 52px 1fr 56px; gap: 12px; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .row:last-child { border-bottom: 0; }
+    .ticker { font-weight: 800; }
+    .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+    .fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .fill.bad { background: linear-gradient(90deg, #ef4444, #fb7185); }
+    .fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .row small { color: var(--muted); display: block; margin-top: 5px; }
+
+    .callout { margin-top: 18px; padding: 16px; border-radius: 18px; background: rgba(251,113,133,0.08); border: 1px solid rgba(251,113,133,0.2); color: #ffd0da; }
+    .callout.good { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.2); color: #c9f8d9; }
+    .footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .map { height: 560px; }
+      .summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 700px) {
+      .summary { grid-template-columns: 1fr; }
+      .map { height: 500px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Scored portfolio map · 1–10 framework</div>
+      <h1>Pretty is over. Score it.</h1>
+      <p class="lede">This version turns the earlier judgment map into a scored framework. It is still subjective, but now the subjectivity is explicit. That makes it useful: you can argue with the scores instead of hand-waving the positioning.</p>
+      <div class="summary">
+        <div class="metric"><div class="k">Best core score</div><div class="v">MSFT</div><div class="s">11.8 core score</div></div>
+        <div class="metric"><div class="k">Largest sizing problem</div><div class="v">BABA</div><div class="s">17.5% weight with 3.0 core score</div></div>
+        <div class="metric"><div class="k">Highest drawdown risk</div><div class="v">WGMI</div><div class="s">9.6 drawdown score</div></div>
+        <div class="metric"><div class="k">Best ballast</div><div class="v">GLD</div><div class="s">low drawdown, strong role fit</div></div>
+      </div>
+    </section>
+
+    <div class="controls" id="controls"></div>
+
+    <section class="grid">
+      <article class="card">
+        <div class="chart-title">
+          <div>
+            <h2 id="mapTitle"></h2>
+            <div class="desc" id="mapDesc"></div>
+          </div>
+        </div>
+        <div class="map" id="map">
+          <div class="cross-v"></div>
+          <div class="cross-h"></div>
+          <div class="axis-y" id="axisY"></div>
+          <div class="axis-x" id="axisX"></div>
+          <div class="q" id="q1" style="left:18px;top:16px"></div>
+          <div class="q" id="q2" style="right:18px;top:16px"></div>
+          <div class="q" id="q3" style="left:18px;bottom:34px"></div>
+          <div class="q" id="q4" style="right:18px;bottom:34px"></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background:#60a5fa"></i> ETF / index</span>
+          <span><i class="swatch" style="background:#4ade80"></i> US quality / tech</span>
+          <span><i class="swatch" style="background:#fbbf24"></i> China / cyclic / rerating</span>
+          <span><i class="swatch" style="background:#fb7185"></i> speculative / high beta</span>
+          <span><i class="swatch" style="background:#a78bfa"></i> defensive / ballast</span>
+        </div>
+      </article>
+
+      <aside class="card side">
+        <h3 id="sideTitle">Top rows</h3>
+        <div class="score-table" id="scoreTable"></div>
+        <div class="callout" id="calloutBad"></div>
+        <div class="callout good" id="calloutGood"></div>
+        <div class="footer">Circle size reflects approximate portfolio weight. These are framework scores, not price targets.</div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const positions = [
+      { ticker:'MSFT', weight:7.6, thesis:9, crowd:4, trend:8, macro:7, group:'tech' },
+      { ticker:'SPY', weight:7.6, thesis:5, crowd:7, trend:8, macro:8, group:'etf' },
+      { ticker:'2800', weight:12.9, thesis:6, crowd:6, trend:7, macro:7, group:'etf' },
+      { ticker:'BABA', weight:17.5, thesis:7, crowd:8, trend:4, macro:8, group:'cn' },
+      { ticker:'TSLA', weight:12.0, thesis:6, crowd:9, trend:4, macro:8, group:'spec' },
+      { ticker:'NVDA', weight:2.3, thesis:8, crowd:8, trend:8, macro:7, group:'tech' },
+      { ticker:'MU', weight:3.7, thesis:7, crowd:7, trend:7, macro:7, group:'tech' },
+      { ticker:'AAPL', weight:3.1, thesis:7, crowd:5, trend:7, macro:6, group:'tech' },
+      { ticker:'GLD', weight:4.3, thesis:6, crowd:3, trend:5, macro:2, group:'def' },
+      { ticker:'XLU', weight:3.4, thesis:5, crowd:2, trend:4, macro:2, group:'def' },
+      { ticker:'LNG', weight:3.1, thesis:7, crowd:5, trend:6, macro:6, group:'cn' },
+      { ticker:'GDS', weight:5.6, thesis:6, crowd:8, trend:5, macro:7, group:'cn' },
+      { ticker:'CGN', weight:4.5, thesis:5, crowd:3, trend:5, macro:5, group:'def' },
+      { ticker:'Xiaomi', weight:2.0, thesis:5, crowd:6, trend:5, macro:6, group:'cn' },
+      { ticker:'SOFI', weight:1.2, thesis:4, crowd:8, trend:5, macro:7, group:'spec' },
+      { ticker:'WGMI', weight:1.0, thesis:4, crowd:10, trend:5, macro:9, group:'spec' },
+      { ticker:'FXE', weight:1.4, thesis:4, crowd:3, trend:4, macro:4, group:'def' },
+      { ticker:'PPG', weight:1.6, thesis:4, crowd:4, trend:4, macro:4, group:'def' },
+    ].map(p => ({
+      ...p,
+      upside: +(0.6*p.thesis + 0.4*p.trend).toFixed(1),
+      drawdown: +(0.6*p.crowd + 0.4*p.macro).toFixed(1),
+      core: +(p.thesis + p.trend - 0.6*p.crowd - 0.4*p.macro).toFixed(1)
+    }));
+
+    const maps = {
+      thesisCrowd: {
+        title: 'Thesis Strength vs Crowdedness / Volatility',
+        desc: 'Best master map for sizing. Strong idea, dangerous expression is not the same as strong idea, safe core position.',
+        x: 'crowd', y: 'thesis',
+        axisX: 'Lower crowding / lower volatility ← → higher crowding / higher volatility',
+        axisY: 'Higher thesis strength →',
+        quads: [
+          'High thesis, low crowding → core candidates',
+          'High thesis, high crowding → own, but size carefully',
+          'Weak thesis, low crowding → harmless drift / ballast',
+          'Weak thesis, high crowding → trim zone'
+        ],
+        sortLabel: 'Core score leaderboard',
+        sortFn: (a,b) => b.core - a.core,
+        scoreAccessor: p => p.core,
+        scoreClass: v => v >= 8 ? 'good' : v <= 3 ? 'bad' : 'warn'
+      },
+      thesisTrend: {
+        title: 'Thesis Strength vs Technical Trend',
+        desc: 'Best execution map. This is the Druckenmiller layer: what to own now, what to stalk, and what to stop pretending about.',
+        x: 'trend', y: 'thesis',
+        axisX: 'Weaker trend / worse relative strength ← → stronger trend / better relative strength',
+        axisY: 'Higher thesis strength →',
+        quads: [
+          'Strong thesis, weak tape → stagger in / wait',
+          'Strong thesis, strong tape → highest-conviction adds',
+          'Weak thesis, weak tape → exits',
+          'Weak thesis, strong tape → don’t chase'
+        ],
+        sortLabel: 'Trend + thesis leaders',
+        sortFn: (a,b) => (b.thesis + b.trend) - (a.thesis + a.trend),
+        scoreAccessor: p => +(p.thesis + p.trend).toFixed(1),
+        scoreClass: v => v >= 15 ? 'good' : v <= 10 ? 'bad' : 'warn'
+      },
+      upsideDrawdown: {
+        title: 'Upside Asymmetry vs Drawdown Risk',
+        desc: 'Best for deciding what deserves real capital. Upside without drawdown discipline is how books get ugly.',
+        x: 'drawdown', y: 'upside',
+        axisX: 'Lower drawdown risk ← → higher drawdown risk',
+        axisY: 'Higher upside asymmetry →',
+        quads: [
+          'High upside, low drawdown → rare gems',
+          'High upside, high drawdown → satellites',
+          'Low upside, low drawdown → ballast',
+          'Low upside, high drawdown → bad deals'
+        ],
+        sortLabel: 'Best risk/reward profiles',
+        sortFn: (a,b) => (b.upside - b.drawdown) - (a.upside - a.drawdown),
+        scoreAccessor: p => +(p.upside - p.drawdown).toFixed(1),
+        scoreClass: v => v >= 2 ? 'good' : v <= -2 ? 'bad' : 'warn'
+      },
+      macroAlpha: {
+        title: 'Macro Sensitivity vs Idiosyncratic Alpha Proxy',
+        desc: 'Best overlap audit. If half the book sits on the right side, you are less diversified than you think.',
+        x: 'macro', y: p => +(p.thesis - 0.4*p.macro + 0.3*p.trend).toFixed(1),
+        axisX: 'Lower macro sensitivity ← → higher macro sensitivity',
+        axisY: 'Higher idiosyncratic alpha proxy →',
+        quads: [
+          'High alpha, low macro sensitivity → prized diversifiers',
+          'High alpha, high macro sensitivity → correlated conviction',
+          'Low alpha, low macro sensitivity → ballast',
+          'Low alpha, high macro sensitivity → generic beta / noise'
+        ],
+        sortLabel: 'Most idiosyncratic names',
+        sortFn: (a,b) => ((b.thesis - 0.4*b.macro + 0.3*b.trend) - (a.thesis - 0.4*a.macro + 0.3*a.trend)),
+        scoreAccessor: p => +(p.thesis - 0.4*p.macro + 0.3*p.trend).toFixed(1),
+        scoreClass: v => v >= 7 ? 'good' : v <= 4 ? 'bad' : 'warn'
+      }
+    };
+
+    const controls = document.getElementById('controls');
+    const mapEl = document.getElementById('map');
+    const scoreTable = document.getElementById('scoreTable');
+    const mapTitle = document.getElementById('mapTitle');
+    const mapDesc = document.getElementById('mapDesc');
+    const axisX = document.getElementById('axisX');
+    const axisY = document.getElementById('axisY');
+    const sideTitle = document.getElementById('sideTitle');
+    const calloutBad = document.getElementById('calloutBad');
+    const calloutGood = document.getElementById('calloutGood');
+
+    const buttons = [
+      ['thesisCrowd','Master map'],
+      ['thesisTrend','Execution'],
+      ['upsideDrawdown','Risk / reward'],
+      ['macroAlpha','Diversification audit']
+    ];
+
+    let current = 'thesisCrowd';
+
+    buttons.forEach(([key,label]) => {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.dataset.key = key;
+      btn.onclick = () => render(key);
+      controls.appendChild(btn);
+    });
+
+    function getValue(p, accessor) {
+      return typeof accessor === 'function' ? accessor(p) : p[accessor];
+    }
+
+    function render(key) {
+      current = key;
+      [...controls.children].forEach(btn => btn.classList.toggle('active', btn.dataset.key === key));
+      [...mapEl.querySelectorAll('.point,.label')].forEach(n => n.remove());
+      const m = maps[key];
+      mapTitle.textContent = m.title;
+      mapDesc.textContent = m.desc;
+      axisX.textContent = m.axisX;
+      axisY.textContent = m.axisY;
+      ['q1','q2','q3','q4'].forEach((id, i) => document.getElementById(id).textContent = m.quads[i]);
+      positions.forEach(p => {
+        const xv = getValue(p, m.x);
+        const yv = getValue(p, m.y);
+        const left = ((xv - 1) / 9) * 100;
+        const top = 100 - (((yv - 1) / 9) * 100);
+        const point = document.createElement('div');
+        point.className = `point ${p.group}`;
+        const size = Math.max(16, Math.min(44, 12 + p.weight * 1.3));
+        point.style.width = `${size}px`;
+        point.style.height = `${size}px`;
+        point.style.left = `${left}%`;
+        point.style.top = `${top}%`;
+        point.title = `${p.ticker} | wt ${p.weight}% | thesis ${p.thesis} | crowd ${p.crowd} | trend ${p.trend} | macro ${p.macro}`;
+        mapEl.appendChild(point);
+
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.style.left = `${left}%`;
+        label.style.top = `${top}%`;
+        label.textContent = p.ticker;
+        mapEl.appendChild(label);
+      });
+
+      sideTitle.textContent = m.sortLabel;
+      scoreTable.innerHTML = '';
+      positions.slice().sort(m.sortFn).slice(0, 8).forEach(p => {
+        const v = m.scoreAccessor(p);
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <div class="ticker">${p.ticker}</div>
+          <div>
+            <div class="bar"><div class="fill ${m.scoreClass(v)}" style="width:${Math.max(0, Math.min(100, ((v + 1) / 12) * 100))}%"></div></div>
+            <small>Weight ${p.weight}% · Thesis ${p.thesis} · Trend ${p.trend} · Crowd ${p.crowd} · Macro ${p.macro}</small>
+          </div>
+          <div>${v}</div>
+        `;
+        scoreTable.appendChild(row);
+      });
+
+      const largeRisk = positions
+        .slice()
+        .sort((a,b) => (b.weight * b.drawdown) - (a.weight * a.drawdown))[0];
+      const bestCore = positions.slice().sort((a,b) => b.core - a.core)[0];
+      calloutBad.innerHTML = `<strong>Biggest red flag:</strong> ${largeRisk.ticker} is carrying too much risk for its size. Weight ${largeRisk.weight}% × drawdown ${largeRisk.drawdown} = exactly the kind of thing that can hijack the book.`;
+      calloutGood.innerHTML = `<strong>Cleanest core / role fit:</strong> ${bestCore.ticker} leads the core-score ranking. It is the best example here of a position that earns size without forcing drama.`;
+    }
+
+    render('thesisCrowd');
+  </script>
+</body>
+</html>
