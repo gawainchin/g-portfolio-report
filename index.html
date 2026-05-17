@@ -25,8 +25,9 @@
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--text);
       background: radial-gradient(circle at top, #162746 0%, #09101d 48%, #050913 100%);
+      line-height: 1.5;
     }
-    .wrap { width: min(1360px, calc(100vw - 32px)); margin: 24px auto 60px; }
+    .wrap { width: min(1360px, calc(100vw - 24px)); margin: 16px auto 60px; }
     .hero, .card {
       background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
       border: 1px solid var(--line);
@@ -38,6 +39,8 @@
     .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; color: var(--accent2); font-weight: 700; }
     h1 { margin: 10px 0 12px; font-size: clamp(32px, 5vw, 56px); line-height: 0.95; max-width: 11ch; }
     .lede { max-width: 900px; color: var(--muted); font-size: 18px; line-height: 1.6; }
+    .meta { display:flex; flex-wrap:wrap; gap:10px; margin-top: 14px; }
+    .meta span { padding: 8px 10px; border-radius: 999px; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); color: var(--muted); font-size: 12px; }
     .summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 18px; }
     .metric { padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
     .metric .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
@@ -47,7 +50,7 @@
     .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
     button {
       appearance: none; border: 1px solid rgba(255,255,255,0.1); color: var(--text); background: rgba(255,255,255,0.04);
-      padding: 11px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 160ms ease;
+      padding: 11px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 160ms ease; white-space: nowrap;
     }
     button:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.2); }
     button.active { background: rgba(96,165,250,0.16); border-color: rgba(96,165,250,0.35); color: #dbeafe; }
@@ -59,7 +62,7 @@
     .chart-title .desc { color: var(--muted); font-size: 14px; max-width: 560px; }
 
     .map {
-      position: relative; height: 640px; overflow: hidden; border-radius: 20px;
+      position: relative; height: min(640px, 72vh); overflow: hidden; border-radius: 20px;
       background:
         linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px),
@@ -77,7 +80,10 @@
     .point {
       position: absolute; transform: translate(-50%, -50%); border-radius: 999px; border: 2px solid rgba(255,255,255,0.88);
       box-shadow: 0 12px 28px rgba(0,0,0,0.26); display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800;
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+      cursor: pointer;
     }
+    .point:hover, .point.active { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 16px 34px rgba(0,0,0,0.34); z-index: 3; }
     .point.etf { background: var(--accent); }
     .point.tech { background: var(--good); }
     .point.cn { background: var(--warn); color: #1a1200; }
@@ -90,12 +96,23 @@
     .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 13px; }
     .legend span { display: inline-flex; align-items: center; gap: 8px; }
     .swatch { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.5); }
+    .map-note { margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .position-detail {
+      margin-top: 14px; padding: 16px; border-radius: 16px; background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .position-detail h3 { margin: 0 0 6px; font-size: 18px; }
+    .position-detail p { margin: 0 0 10px; color: var(--muted); }
+    .detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+    .detail-chip { padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); }
+    .detail-chip strong { display:block; font-size: 18px; margin-top: 4px; }
 
     .side h3 { margin: 0 0 12px; font-size: 18px; }
     .score-table { display: grid; gap: 10px; }
     .row {
       display: grid; grid-template-columns: 52px 1fr 56px; gap: 12px; align-items: center;
       padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer;
     }
     .row:last-child { border-bottom: 0; }
     .ticker { font-weight: 800; }
@@ -109,15 +126,39 @@
     .callout { margin-top: 18px; padding: 16px; border-radius: 18px; background: rgba(251,113,133,0.08); border: 1px solid rgba(251,113,133,0.2); color: #ffd0da; }
     .callout.good { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.2); color: #c9f8d9; }
     .footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
+    .insights-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-top: 18px; }
+    .insight-card h3 { margin: 0 0 8px; font-size: 22px; }
+    .insight-card p { margin: 0 0 14px; color: var(--muted); }
+    .bullets { display:grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+    .bullets li { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+    .footnote { margin-top: 12px; color: var(--muted); font-size: 13px; }
 
     @media (max-width: 1100px) {
       .grid { grid-template-columns: 1fr; }
       .map { height: 560px; }
       .summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .insights-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 700px) {
+      .wrap { width: min(1360px, calc(100vw - 16px)); margin-top: 8px; }
+      .hero, .card { border-radius: 20px; }
+      .hero, .card { padding-left: 16px; padding-right: 16px; }
+      h1 { line-height: 1; }
+      .lede { font-size: 16px; }
       .summary { grid-template-columns: 1fr; }
-      .map { height: 500px; }
+      .controls { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+      .controls::-webkit-scrollbar { height: 6px; }
+      .controls::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+      .chart-title { flex-direction: column; align-items: flex-start; }
+      .map { height: 420px; }
+      .q { display: none; }
+      .label { display: none; }
+      .axis-x, .axis-y { font-size: 11px; }
+      .axis-x { left: 12px; right: 12px; bottom: 8px; transform: none; text-align: center; }
+      .axis-y { left: 8px; top: 16px; transform: none; writing-mode: vertical-rl; text-orientation: mixed; }
+      .detail-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .row { grid-template-columns: 54px 1fr 42px; gap: 10px; }
+      .row small { font-size: 11px; }
     }
   </style>
 </head>
@@ -127,6 +168,11 @@
       <div class="eyebrow">Scored portfolio map · 1–10 framework</div>
       <h1>Pretty is over. Score it.</h1>
       <p class="lede">This version turns the earlier judgment map into a scored framework. It is still subjective, but now the subjectivity is explicit. That makes it useful: you can argue with the scores instead of hand-waving the positioning.</p>
+      <div class="meta">
+        <span>As-of: visible screenshot positions only</span>
+        <span>Use case: sizing, trim/add, overlap audit</span>
+        <span>Best on desktop, now cleaned up for phone review</span>
+      </div>
       <div class="summary">
         <div class="metric"><div class="k">Best core score</div><div class="v">MSFT</div><div class="s">11.8 core score</div></div>
         <div class="metric"><div class="k">Largest sizing problem</div><div class="v">BABA</div><div class="s">17.5% weight with 3.0 core score</div></div>
@@ -162,6 +208,8 @@
           <span><i class="swatch" style="background:#fb7185"></i> speculative / high beta</span>
           <span><i class="swatch" style="background:#a78bfa"></i> defensive / ballast</span>
         </div>
+        <div class="map-note">On mobile, labels are intentionally hidden to avoid clutter. Tap a bubble or a ranking row to inspect the position details.</div>
+        <div class="position-detail" id="positionDetail"></div>
       </article>
 
       <aside class="card side">
@@ -171,6 +219,20 @@
         <div class="callout good" id="calloutGood"></div>
         <div class="footer">Circle size reflects approximate portfolio weight. These are framework scores, not price targets.</div>
       </aside>
+    </section>
+
+    <section class="insights-grid">
+      <article class="card insight-card">
+        <h3>What this report is actually saying</h3>
+        <p>The map is useful only if it turns into decisions. These are the live takeaways from the visible book.</p>
+        <ul class="bullets" id="insightList"></ul>
+      </article>
+      <article class="card insight-card">
+        <h3>What the report still lacks</h3>
+        <p>The visuals are cleaner now, but the underlying decision package is still incomplete.</p>
+        <ul class="bullets" id="missingList"></ul>
+        <div class="footnote">Current limitation: this report is built from visible screenshot holdings, not a full exported portfolio ledger.</div>
+      </article>
     </section>
   </main>
 
@@ -282,6 +344,9 @@
     const sideTitle = document.getElementById('sideTitle');
     const calloutBad = document.getElementById('calloutBad');
     const calloutGood = document.getElementById('calloutGood');
+    const positionDetail = document.getElementById('positionDetail');
+    const insightList = document.getElementById('insightList');
+    const missingList = document.getElementById('missingList');
 
     const buttons = [
       ['thesisCrowd','Master map'],
@@ -291,6 +356,7 @@
     ];
 
     let current = 'thesisCrowd';
+    let selectedTicker = 'MSFT';
 
     buttons.forEach(([key,label]) => {
       const btn = document.createElement('button');
@@ -302,6 +368,57 @@
 
     function getValue(p, accessor) {
       return typeof accessor === 'function' ? accessor(p) : p[accessor];
+    }
+
+    function getRoleSummary(p) {
+      if (p.core >= 8) return 'High-quality core candidate.';
+      if (p.drawdown >= 8) return 'High-drawdown position — sizing discipline matters.';
+      if (p.group === 'def') return 'Ballast / hedge role more than upside engine.';
+      if (p.group === 'spec') return 'Satellite risk position, not a book anchor.';
+      return 'Useful holding, but role clarity matters more than story quality.';
+    }
+
+    function renderPositionDetail(p) {
+      selectedTicker = p.ticker;
+      [...mapEl.querySelectorAll('.point')].forEach(node => node.classList.toggle('active', node.dataset.ticker === p.ticker));
+      positionDetail.innerHTML = `
+        <h3>${p.ticker} · ${p.weight}% weight</h3>
+        <p>${getRoleSummary(p)}</p>
+        <div class="detail-grid">
+          <div class="detail-chip">Thesis<strong>${p.thesis}/10</strong></div>
+          <div class="detail-chip">Trend<strong>${p.trend}/10</strong></div>
+          <div class="detail-chip">Crowding<strong>${p.crowd}/10</strong></div>
+          <div class="detail-chip">Macro risk<strong>${p.macro}/10</strong></div>
+        </div>
+      `;
+    }
+
+    function renderInsightLists() {
+      const largest = positions.slice().sort((a,b) => b.weight - a.weight)[0];
+      const second = positions.slice().sort((a,b) => b.weight - a.weight)[1];
+      const overlap = positions.filter(p => ['BABA','GDS','Xiaomi','2800','CGN'].includes(p.ticker)).reduce((sum, p) => sum + p.weight, 0).toFixed(1);
+      const speculation = positions.filter(p => p.group === 'spec').reduce((sum, p) => sum + p.weight, 0).toFixed(1);
+      const ballast = positions.filter(p => p.group === 'def').reduce((sum, p) => sum + p.weight, 0).toFixed(1);
+      const biggestMismatch = positions.slice().sort((a,b) => (b.weight - b.core) - (a.weight - a.core))[0];
+
+      const insights = [
+        `<strong>Concentration still dominates the story.</strong> ${largest.ticker} and ${second.ticker} are large enough that position sizing matters more than clever framework labels.`,
+        `<strong>China exposure is a real sleeve, not a side bet.</strong> The visible China-linked bucket is about ${overlap}% of the book, so correlation can rise fast when sentiment turns.`,
+        `<strong>${biggestMismatch.ticker} is the clearest size-vs-quality mismatch.</strong> Big weight, weaker score — that is where trimming discipline usually has the highest payoff.`,
+        `<strong>Speculation is contained but not trivial.</strong> High-beta names add up to roughly ${speculation}% of the visible book, enough to matter during stress.`,
+        `<strong>Ballast exists, but it is not dominant.</strong> Defensive / hedge positions are roughly ${ballast}% of the visible book, which helps — just not enough to neutralize a real risk-off hit.`
+      ];
+
+      const missing = [
+        '<strong>No target weights.</strong> A map without desired sizing is diagnosis, not a rebalance plan.',
+        '<strong>No cost basis / tax context.</strong> You need entry price, gain buckets, and tax friction before recommending actual trims.',
+        '<strong>No cash level or buying-power view.</strong> That means the report cannot distinguish between rebalance, fresh adds, and hedge-first actions.',
+        '<strong>No benchmark frame.</strong> There is no comparison against target geography, sector mix, or a base portfolio like SPY / 60-40 / custom policy weights.',
+        '<strong>No scenario playbook.</strong> The report should say what changes if China rerates, US tech breaks, or macro rolls over.'
+      ];
+
+      insightList.innerHTML = insights.map(item => `<li>${item}</li>`).join('');
+      missingList.innerHTML = missing.map(item => `<li>${item}</li>`).join('');
     }
 
     function render(key) {
@@ -321,12 +438,15 @@
         const top = 100 - (((yv - 1) / 9) * 100);
         const point = document.createElement('div');
         point.className = `point ${p.group}`;
+        point.dataset.ticker = p.ticker;
         const size = Math.max(16, Math.min(44, 12 + p.weight * 1.3));
         point.style.width = `${size}px`;
         point.style.height = `${size}px`;
         point.style.left = `${left}%`;
         point.style.top = `${top}%`;
         point.title = `${p.ticker} | wt ${p.weight}% | thesis ${p.thesis} | crowd ${p.crowd} | trend ${p.trend} | macro ${p.macro}`;
+        point.setAttribute('aria-label', `${p.ticker}, weight ${p.weight} percent`);
+        point.onclick = () => renderPositionDetail(p);
         mapEl.appendChild(point);
 
         const label = document.createElement('div');
@@ -343,6 +463,7 @@
         const v = m.scoreAccessor(p);
         const row = document.createElement('div');
         row.className = 'row';
+        row.onclick = () => renderPositionDetail(p);
         row.innerHTML = `
           <div class="ticker">${p.ticker}</div>
           <div>
@@ -360,8 +481,10 @@
       const bestCore = positions.slice().sort((a,b) => b.core - a.core)[0];
       calloutBad.innerHTML = `<strong>Biggest red flag:</strong> ${largeRisk.ticker} is carrying too much risk for its size. Weight ${largeRisk.weight}% × drawdown ${largeRisk.drawdown} = exactly the kind of thing that can hijack the book.`;
       calloutGood.innerHTML = `<strong>Cleanest core / role fit:</strong> ${bestCore.ticker} leads the core-score ranking. It is the best example here of a position that earns size without forcing drama.`;
+      renderPositionDetail(positions.find(p => p.ticker === selectedTicker) || bestCore);
     }
 
+    renderInsightLists();
     render('thesisCrowd');
   </script>
 </body>
